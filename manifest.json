@@ -1,0 +1,9 @@
+{
+  "id": "git-zh-cn",
+  "name": "Git 插件汉化",
+  "version": "1.0.0",
+  "minAppVersion": "1.13.0",
+  "description": "在 Windows 版 Obsidian 中为 Vinzent 的 Git 插件提供简体中文界面。",
+  "author": "Codex",
+  "isDesktopOnly": true
+}
