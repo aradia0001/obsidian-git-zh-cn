@@ -13,7 +13,7 @@ const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8");
 const settings = JSON.parse(read("settings-zh-cn.json"));
 const ui = JSON.parse(read("ui-zh-cn.json"));
 const marker = /    const directory = [^\r\n]+;\r?\n    const readCatalog = async \(filename\) =>\r?\n      JSON\.parse\(await this\.app\.vault\.adapter\.read\([^\r\n]+\)\);\r?\n/;
-const source = read("main.js");
+const source = read("main.js").replace(/\r\n/g, "\n");
 if (!marker.test(source)) throw new Error("The catalog loader changed. Update the release builder.");
 const bundled = source.replace(marker, () =>
   '    const [settingsCatalog, uiCatalog] = JSON.parse(' +
@@ -22,6 +22,6 @@ const bundled = source.replace(marker, () =>
 );
 
 fs.mkdirSync(output, { recursive: true });
-fs.writeFileSync(path.join(output, "main.js"), bundled);
+const licenseNotice = read("LICENSE").replace(/\r\n/g, "\n").trim();
+fs.writeFileSync(path.join(output, "main.js"), "/*\n" + licenseNotice + "\n*/\n" + bundled);
 fs.copyFileSync(path.join(__dirname, "manifest.json"), path.join(output, "manifest.json"));
-

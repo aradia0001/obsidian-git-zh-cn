@@ -79,7 +79,7 @@ module.exports = class GitChinese extends Plugin {
       new RegExp(pattern.source, "i"), replacement,
     ]);
     this.installHooks();
-    this.watchDocument(document);
+    this.watchDocument(this.app.workspace.containerEl.ownerDocument);
     this.registerEvent(this.app.workspace.on("window-open", (_workspaceWindow, newWindow) => {
       if (newWindow?.document) this.watchDocument(newWindow.document);
       this.schedule();
@@ -111,10 +111,12 @@ module.exports = class GitChinese extends Plugin {
   wrap(target, method, handler) {
     const original = target?.[method];
     if (typeof original !== "function") return;
-    const plugin = this;
+    const invoke = (receiver, args) => {
+      if (!this.active) return original.apply(receiver, args);
+      return handler.call(this, original, receiver, args);
+    };
     const wrapped = function (...args) {
-      if (!plugin.active) return original.apply(this, args);
-      return handler.call(plugin, original, this, args);
+      return invoke(this, args);
     };
     target[method] = wrapped;
     this.register(() => {
