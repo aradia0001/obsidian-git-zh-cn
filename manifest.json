@@ -1,7 +1,7 @@
 {
   "id": "git-zh-cn",
   "name": "Git Simplified Chinese",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minAppVersion": "1.13.0",
   "description": "Translate the Git community plugin interface into Simplified Chinese.",
   "author": "aradia0001",

@@ -3,6 +3,10 @@
 const { MenuItem, Modal, Notice, Plugin } = require("obsidian");
 
 const GIT_ID = "obsidian-git";
+const GIT_DEPENDENCY_NOTICES = {
+  missing: "Git Simplified Chinese：未安装 Vinzent 的 Git 插件。请在「设置 → 第三方插件」安装并启用 Git。",
+  disabled: "Git Simplified Chinese：Vinzent 的 Git 插件已安装，但尚未启用。请在「设置 → 第三方插件」开启 Git。",
+};
 const VIEW_TYPES = ["git-view", "git-history-view", "git-read-only-file-view", "split-diff-view", "diff-view"];
 const VIEW_ROOTS = VIEW_TYPES.map((type) => `.workspace-leaf-content[data-type="${type}"]`).join(",");
 const EXTERNAL_ROOTS = ".modal-container, .vertical-tab-content, .side-dock-ribbon, .status-bar";
@@ -53,6 +57,8 @@ module.exports = class GitChinese extends Plugin {
     this.observers = new Map();
     this.pendingFrame = null;
     this.active = true;
+    this.dependencyIssue = null;
+    this.dependencyNotice = null;
 
     const directory = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
     const readCatalog = async (filename) =>
@@ -86,16 +92,21 @@ module.exports = class GitChinese extends Plugin {
     }));
     this.registerEvent(this.app.workspace.on("layout-change", () => this.schedule()));
     this.registerInterval(window.setInterval(() => {
+      this.checkGitDependency();
       this.syncCommands();
       const page = this.app.setting?.getCurrentPageEl?.();
       if (page?.isConnected && !this.observers.has(page.ownerDocument)) this.schedule();
     }, 750));
-    this.app.workspace.onLayoutReady(() => this.schedule());
+    this.app.workspace.onLayoutReady(() => {
+      this.checkGitDependency();
+      this.schedule();
+    });
     this.translate();
   }
 
   onunload() {
     this.active = false;
+    this.dependencyNotice?.hide();
     if (this.pendingFrame !== null) window.clearTimeout(this.pendingFrame);
     for (const observer of this.observers.values()) observer.disconnect();
     for (const [node, entries] of this.changes) this.restoreNode(node, entries);
@@ -193,6 +204,23 @@ module.exports = class GitChinese extends Plugin {
 
   gitPlugin() {
     return this.app.plugins?.getPlugin?.(GIT_ID);
+  }
+
+  checkGitDependency() {
+    if (!this.active || !this.app.workspace.layoutReady) return;
+    const plugins = this.app.plugins;
+    if (!plugins?.getPluginManifest || !plugins.enabledPlugins?.has) return;
+
+    let issue = null;
+    if (!this.gitPlugin()) {
+      if (!plugins.getPluginManifest(GIT_ID)) issue = "missing";
+      else if (!plugins.enabledPlugins.has(GIT_ID)) issue = "disabled";
+    }
+    if (issue === this.dependencyIssue) return;
+
+    this.dependencyIssue = issue;
+    this.dependencyNotice?.hide();
+    this.dependencyNotice = issue ? new Notice(GIT_DEPENDENCY_NOTICES[issue]) : null;
   }
 
   syncCommands() {
